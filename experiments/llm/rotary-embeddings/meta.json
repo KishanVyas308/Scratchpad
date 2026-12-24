@@ -1,0 +1,11 @@
+{
+  "title": "RoPE",
+  "description": "Rotating vectors to track positions. Yeah, really.",
+  "category": "LLM Internals",
+  "track": "Foundations",
+  "trackOrder": 1,
+  "topic": "Position Encoding",
+  "tags": ["RoPE", "Geometry"],
+  "order": 3,
+  "related": ["causal-attention", "bpe-tokenizer"]
+}

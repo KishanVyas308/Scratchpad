@@ -1,0 +1,39 @@
+import React from 'react';
+import { HashRouter, Route, Routes } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { HomePage } from './pages/HomePage';
+import { ExperimentPage } from './pages/ExperimentPage';
+import { TransformerWorldPage } from './features/transformer-world/TransformerWorldPage';
+import { GlitchIntro } from './components/GlitchIntro';
+import { GlobalScratchman } from './components/GlobalScratchman';
+import { IntroProvider } from './context/IntroContext';
+import { ScratchmanProvider } from './context/ScratchmanContext';
+
+export const App: React.FC = () => {
+  return (
+    <IntroProvider>
+      <ScratchmanProvider>
+        <HashRouter>
+          <GlitchIntro />
+          <div className="flex min-h-screen flex-col bg-[#0a0a0a] text-[#f0eee6]">
+            <Navbar />
+            <main className="flex-1">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/explorer" element={<TransformerWorldPage />} />
+                <Route path="/experiments/:categoryKey/:slug" element={<ExperimentPage />} />
+                <Route path="*" element={<HomePage />} />
+              </Routes>
+            </main>
+            <Footer />
+          </div>
+          {/* Single persistent site-wide Scratchman instance */}
+          <GlobalScratchman />
+        </HashRouter>
+      </ScratchmanProvider>
+    </IntroProvider>
+  );
+};
+
+export default App;

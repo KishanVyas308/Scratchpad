@@ -1,0 +1,12 @@
+{
+  "title": "RMSNorm",
+  "description": "Normalize the numbers. See what changes.",
+  "category": "LLM Internals",
+  "track": "Transformer Components",
+  "trackOrder": 2,
+  "topic": "Normalization",
+  "tags": ["Normalization", "Transformers"],
+  "order": 4,
+  "hidden": true,
+  "related": ["rotary-embeddings", "transformer-explorer"]
+}

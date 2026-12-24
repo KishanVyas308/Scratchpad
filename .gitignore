@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build & generated output
+dist/
+dist-ssr/
+*.tsbuildinfo
+public/experiments/
+src/generated/
+
+# Testing & coverage
+coverage/
+test-results/
+playwright-report/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python (reference implementations)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

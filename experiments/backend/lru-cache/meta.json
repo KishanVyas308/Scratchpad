@@ -1,0 +1,12 @@
+{
+  "title": "LRU Cache",
+  "description": "What stays, what gets kicked out.",
+  "category": "Backend",
+  "track": "Data Structures",
+  "trackOrder": 1,
+  "topic": "Caching",
+  "tags": ["Caching", "Data Structures"],
+  "order": 1,
+  "hidden": true,
+  "related": ["tool-call-loop"]
+}

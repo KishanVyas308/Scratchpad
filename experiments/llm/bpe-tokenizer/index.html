@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPE Tokenizer</title>
+  <style>
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0a0a; color: #f0eee6; padding: 24px; }
+    h1 { font-size: 18px; margin: 0 0 6px; }
+    p { font-size: 12px; color: #9b988e; margin: 0 0 14px; }
+    input, textarea { width: 100%; max-width: 680px; background: #111110; border: 1px solid #2c2c28; color: #f0eee6; padding: 8px; font-family: inherit; font-size: 12px; box-sizing: border-box; }
+    button { background: #141412; border: 1px solid #c8ff00; color: #c8ff00; padding: 6px 12px; font-family: inherit; font-size: 11px; cursor: pointer; margin: 10px 8px 10px 0; }
+    .tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .tok { border: 1px solid #2c2c28; background: #141412; padding: 4px 8px; font-size: 12px; }
+    .tok span { color: #c8ff00; margin-left: 6px; font-size: 10px; }
+    .log { margin-top: 14px; font-size: 11px; color: #9b988e; max-width: 680px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <h1>BPE Tokenizer Sandbox</h1>
+  <p>Enter a training corpus, train deterministic merges, then encode any input text.</p>
+  <textarea id="corpus" rows="2">low lower lowest new newer newest transformer token</textarea><br />
+  <button onclick="runBPE()">Train 10 Merges & Encode</button>
+  <input id="sample" value="the newer lower token" oninput="encodeOnly()" />
+  <div class="tokens" id="out"></div>
+  <div class="log" id="rules"></div>
+  <script>
+    let merges = [];
+    let vocab = {};
+    function pretok(t) { return (t.match(/\s+|\w+|[^\s\w]+/g) || []).map(c => c.replace(/ /g, '▁')); }
+    function mergeWord(w, a, b) {
+      const res = [];
+      for (let i = 0; i < w.length; ) {
+        if (i < w.length - 1 && w[i] === a && w[i + 1] === b) { res.push(a + b); i += 2; }
+        else { res.push(w[i]); i++; }
+      }
+      return res;
+    }
+    function runBPE() {
+      const text = document.getElementById('corpus').value;
+      let words = pretok(text).map(c => Array.from(c));
+      const set = new Set();
+      words.forEach(w => w.forEach(ch => set.add(ch)));
+      const list = Array.from(set).sort();
+      merges = [];
+      for (let s = 0; s < 10; s++) {
+        const counts = new Map();
+        for (const w of words) {
+          for (let i = 0; i < w.length - 1; i++) {
+            const k = w[i] + '\0' + w[i + 1];
+            counts.set(k, (counts.get(k) || 0) + 1);
+          }
+        }
+        const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        if (!sorted.length || sorted[0][1] < 2) break;
+        const [a, b] = sorted[0][0].split('\0');
+        merges.push([a, b]);
+        list.push(a + b);
+        words = words.map(w => mergeWord(w, a, b));
+      }
+      vocab = {};
+      list.forEach((tok, i) => vocab[tok] = i);
+      document.getElementById('rules').textContent = 'Learned merges: ' + merges.map(m => `(${m[0]}+${m[1]})`).join('  ');
+      encodeOnly();
+    }
+    function encodeOnly() {
+      const text = document.getElementById('sample').value;
+      const tokens = [];
+      for (const ch of pretok(text)) {
+        let w = Array.from(ch);
+        for (const [a, b] of merges) w = mergeWord(w, a, b);
+        tokens.push(...w);
+      }
+      document.getElementById('out').innerHTML = tokens.map(t => `<div class="tok">${t}<span>${vocab[t] ?? -1}</span></div>`).join('');
+    }
+    runBPE();
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoPE Rotation Lab</title>
+  <style>
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0a0a; color: #f0eee6; padding: 24px; }
+    .wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+    label { display: block; font-size: 12px; color: #9b988e; margin-bottom: 12px; }
+    input[type=range] { width: 240px; display: block; margin-top: 4px; accent-color: #c8ff00; }
+    .readout { border: 1px solid #242421; background: #111110; padding: 14px; font-size: 12px; line-height: 1.8; }
+    .accent { color: #c8ff00; }
+    .kv { color: #5eb8c4; }
+  </style>
+</head>
+<body>
+  <h1 style="font-size:18px;margin:0 0 6px;">RoPE 2D Pair Rotation</h1>
+  <p style="font-size:12px;color:#9b988e;margin:0 0 18px;">Shifting both m and n by Δ leaves the rotated dot product invariant.</p>
+  <div class="wrap">
+    <svg viewBox="0 0 220 220" width="220" height="220" style="border:1px solid #242421;background:#111110">
+      <circle cx="110" cy="110" r="80" fill="none" stroke="#242421" />
+      <line x1="10" y1="110" x2="210" y2="110" stroke="#1f1f1d" />
+      <line x1="110" y1="10" x2="110" y2="210" stroke="#1f1f1d" />
+      <line id="qLine" x1="110" y1="110" x2="180" y2="110" stroke="#c8ff00" stroke-width="2.5" />
+      <line id="kLine" x1="110" y1="110" x2="110" y2="40" stroke="#5eb8c4" stroke-width="2.5" />
+    </svg>
+    <div>
+      <label>Query position m = <span id="mVal" class="accent">2</span><input id="m" type="range" min="0" max="20" value="2" oninput="draw()" /></label>
+      <label>Key position n = <span id="nVal" class="kv">5</span><input id="n" type="range" min="0" max="20" value="5" oninput="draw()" /></label>
+      <label>Shift Δ = <span id="dVal">4</span><input id="d" type="range" min="-10" max="20" value="4" oninput="draw()" /></label>
+      <div class="readout" id="stats"></div>
+    </div>
+  </div>
+  <script>
+    const q = [0.9, 0.4359], k = [0.5, 0.866];
+    const w = 0.35;
+    function rot(v, pos) {
+      const a = pos * w, c = Math.cos(a), s = Math.sin(a);
+      return [v[0]*c - v[1]*s, v[0]*s + v[1]*c];
+    }
+    function dot(a, b) { return a[0]*b[0] + a[1]*b[1]; }
+    function draw() {
+      const m = +document.getElementById('m').value;
+      const n = +document.getElementById('n').value;
+      const d = +document.getElementById('d').value;
+      document.getElementById('mVal').textContent = m;
+      document.getElementById('nVal').textContent = n;
+      document.getElementById('dVal').textContent = d;
+      const rq = rot(q, m), rk = rot(k, n);
+      const rqd = rot(q, m + d), rkd = rot(k, n + d);
+      document.getElementById('qLine').setAttribute('x2', 110 + rq[0]*80);
+      document.getElementById('qLine').setAttribute('y2', 110 - rq[1]*80);
+      document.getElementById('kLine').setAttribute('x2', 110 + rk[0]*80);
+      document.getElementById('kLine').setAttribute('y2', 110 - rk[1]*80);
+      const b = dot(rq, rk), s = dot(rqd, rkd);
+      document.getElementById('stats').innerHTML =
+        `⟨R(${m})q, R(${n})k⟩ = <span class="accent">${b.toFixed(6)}</span><br>` +
+        `⟨R(${m+d})q, R(${n+d})k⟩ = <span class="accent">${s.toFixed(6)}</span><br>` +
+        `|Δ dot product| = ${Math.abs(b - s).toExponential(2)}`;
+    }
+    draw();
+  </script>
+</body>
+</html>

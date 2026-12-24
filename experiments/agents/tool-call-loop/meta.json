@@ -1,0 +1,12 @@
+{
+  "title": "ReAct Agent",
+  "description": "Think, call a tool, repeat.",
+  "category": "Agents",
+  "track": "Fundamentals",
+  "trackOrder": 1,
+  "topic": "Tool Calling",
+  "tags": ["Agents", "Tool Use"],
+  "order": 1,
+  "hidden": true,
+  "related": ["transformer-explorer", "lru-cache"]
+}

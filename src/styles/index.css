@@ -1,0 +1,344 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0a0a0a;
+  --color-surface: #111110;
+  --color-surface-2: #171715;
+  --color-border: #242421;
+  --color-border-strong: #363631;
+  --color-fg: #f0eee6;
+  --color-fg-secondary: #9b988e;
+  --color-fg-muted: #66645d;
+  --color-accent: #c8ff00;
+  --color-accent-dim: rgba(200, 255, 0, 0.12);
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #0a0a0a;
+  color: #f0eee6;
+}
+
+html,
+body {
+  background-color: #0a0a0a;
+  color: #f0eee6;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Subtle engineering blueprint grid background */
+.lab-grid {
+  background-image:
+    linear-gradient(to right, rgba(240, 238, 230, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 238, 230, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Minimal dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c2c28;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #42423c;
+}
+
+/* Markdown prose styling for README reading mode */
+.lab-prose {
+  color: #d6d3c8;
+  line-height: 1.72;
+  font-size: 0.95rem;
+}
+.lab-prose h1 {
+  font-family: var(--font-display);
+  color: #f0eee6;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #242421;
+}
+.lab-prose h2 {
+  font-family: var(--font-display);
+  color: #f0eee6;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 2rem 0 0.75rem;
+}
+.lab-prose h3 {
+  font-family: var(--font-display);
+  color: #e5e2d9;
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+.lab-prose p {
+  margin: 0 0 1rem;
+}
+.lab-prose ul,
+.lab-prose ol {
+  margin: 0 0 1rem 1.25rem;
+  list-style: disc;
+}
+.lab-prose ol {
+  list-style: decimal;
+}
+.lab-prose li {
+  margin-bottom: 0.35rem;
+}
+.lab-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: #171715;
+  border: 1px solid #242421;
+  padding: 0.12rem 0.35rem;
+  color: #c8ff00;
+}
+.lab-prose pre {
+  background: #111110;
+  border: 1px solid #242421;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1rem 0 1.25rem;
+}
+.lab-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #e5e2d9;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+.lab-prose a {
+  color: #c8ff00;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lab-prose blockquote {
+  border-left: 2px solid #c8ff00;
+  padding-left: 1rem;
+  color: #9b988e;
+  margin: 1rem 0;
+}
+.lab-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+.lab-prose th,
+.lab-prose td {
+  border: 1px solid #242421;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+.lab-prose th {
+  background: #141412;
+  color: #f0eee6;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.terminal-cursor {
+  display: inline-block;
+  margin-left: 0.08em;
+  color: #c8ff00;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: -0.05em;
+}
+
+.terminal-cursor-idle {
+  animation: cursor-blink 1s step-end infinite;
+}
+
+/* Glitch-cut logo intro animations */
+@keyframes intro-slice-top {
+  0% { transform: translateX(-34px) skewX(-6deg); opacity: 0; }
+  25% { transform: translateX(18px); opacity: 1; }
+  52% { transform: translateX(-8px); opacity: 0.92; }
+  75% { transform: translateX(3px); opacity: 1; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes intro-slice-mid {
+  0% { transform: translateX(38px); opacity: 0; }
+  30% { transform: translateX(-20px) skewX(5deg); opacity: 1; }
+  60% { transform: translateX(10px); opacity: 0.95; }
+  85% { transform: translateX(-2px); opacity: 1; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes intro-slice-bot {
+  0% { transform: translateX(-24px); opacity: 0; }
+  35% { transform: translateX(14px); opacity: 1; }
+  68% { transform: translateX(-5px); opacity: 1; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes intro-rgb-flash {
+  0%, 18% { opacity: 0; transform: translate(0, 0); }
+  20% { opacity: 0.7; transform: translate(-5px, 0); }
+  26% { opacity: 0; transform: translate(4px, 0); }
+  64% { opacity: 0; }
+  66% { opacity: 0.55; transform: translate(4px, -1px); }
+  71% { opacity: 0; transform: translate(0, 0); }
+  100% { opacity: 0; }
+}
+
+@keyframes intro-wordmark-reveal {
+  0% { clip-path: inset(0 100% 0 0); transform: translateX(-10px); }
+  45% { clip-path: inset(0 28% 0 0); transform: translateX(4px); }
+  58% { clip-path: inset(0 18% 0 0); transform: translateX(-6px); }
+  78% { clip-path: inset(0 0% 0 0); transform: translateX(2px); }
+  100% { clip-path: inset(0 0% 0 0); transform: translateX(0); }
+}
+
+@keyframes intro-lime-tick {
+  0%, 42% { opacity: 1; }
+  45% { opacity: 0.15; }
+  52% { opacity: 1; }
+  58% { opacity: 0.35; }
+  64%, 100% { opacity: 1; }
+}
+
+@keyframes intro-split-top {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-102%); }
+}
+
+@keyframes intro-split-bot {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(102%); }
+}
+
+@keyframes intro-split-line {
+  0% { opacity: 1; transform: scaleX(1); }
+  45% { opacity: 0.9; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+.intro-slice-top { animation: intro-slice-top 420ms cubic-bezier(0.2, 0.9, 0.25, 1) forwards; }
+.intro-slice-mid { animation: intro-slice-mid 420ms cubic-bezier(0.2, 0.9, 0.25, 1) 45ms forwards; }
+.intro-slice-bot { animation: intro-slice-bot 400ms cubic-bezier(0.2, 0.9, 0.25, 1) 80ms forwards; }
+.intro-rgb-ghost { animation: intro-rgb-flash 900ms steps(1) forwards; }
+.intro-wordmark { animation: intro-wordmark-reveal 380ms cubic-bezier(0.2, 0.9, 0.25, 1) forwards; }
+.intro-lime-tick { animation: intro-lime-tick 260ms steps(1) forwards; }
+.intro-split-top { animation: intro-split-top 500ms cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+.intro-split-bot { animation: intro-split-bot 500ms cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+.intro-split-line { animation: intro-split-line 280ms ease-out forwards; }
+
+/* Spatial zoom transitions for the nested 2D Transformer World */
+@keyframes world-zoom-in {
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes world-zoom-out {
+  0% { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.world-zoom-in { animation: world-zoom-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.world-zoom-out { animation: world-zoom-out 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* Scratchman mascot & speech bubble animations */
+@keyframes scratchman-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95%, 97% { transform: scaleY(0.12); }
+}
+
+@keyframes scratchman-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes scratchman-bubble-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.scratchman-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scratchman-blink 4.6s ease-in-out infinite;
+}
+
+.scratchman-float {
+  animation: scratchman-float 3.8s ease-in-out infinite;
+}
+
+.scratchman-bubble {
+  animation: scratchman-bubble-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes scratchman-enter {
+  0% { opacity: 0; transform: translateY(22px) scale(0.76); }
+  55% { opacity: 1; transform: translateY(-6px) scale(1.04); }
+  78% { opacity: 1; transform: translateY(2px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes scratchman-pixel-a {
+  0% { opacity: 1; transform: translate(-26px, -22px) scale(1.2); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+}
+
+@keyframes scratchman-pixel-b {
+  0% { opacity: 1; transform: translate(28px, -18px) scale(1.2); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+}
+
+@keyframes scratchman-pixel-c {
+  0% { opacity: 1; transform: translate(-22px, 24px) scale(1.1); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+}
+
+@keyframes scratchman-pixel-d {
+  0% { opacity: 1; transform: translate(24px, 20px) scale(1.1); }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
+}
+
+.scratchman-enter {
+  animation: scratchman-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.scratchman-pixel-a { animation: scratchman-pixel-a 420ms ease-out forwards; }
+.scratchman-pixel-b { animation: scratchman-pixel-b 420ms ease-out 40ms forwards; }
+.scratchman-pixel-c { animation: scratchman-pixel-c 420ms ease-out 70ms forwards; }
+.scratchman-pixel-d { animation: scratchman-pixel-d 420ms ease-out 90ms forwards; }
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}

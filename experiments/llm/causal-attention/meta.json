@@ -1,0 +1,11 @@
+{
+  "title": "Causal Self-Attention",
+  "description": "Who can look at whom? Future tokens are off-limits.",
+  "category": "LLM Internals",
+  "track": "Foundations",
+  "trackOrder": 1,
+  "topic": "Attention",
+  "tags": ["Attention", "Causal Mask"],
+  "order": 2,
+  "related": ["bpe-tokenizer", "rotary-embeddings"]
+}

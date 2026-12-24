@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Causal Attention Lab</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0a0a; color: #f0eee6; padding: 24px; }
+    h1 { font-size: 18px; margin: 0 0 6px; letter-spacing: -0.02em; }
+    p { font-size: 12px; color: #9b988e; margin: 0 0 18px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; align-items: center; }
+    button, select { background: #141412; color: #f0eee6; border: 1px solid #2c2c28; padding: 6px 12px; font-family: inherit; font-size: 11px; cursor: pointer; }
+    button.active { border-color: #c8ff00; color: #c8ff00; background: rgba(200,255,0,0.1); }
+    table { border-collapse: collapse; width: 100%; max-width: 680px; }
+    th, td { border: 1px solid #1e1e1b; padding: 12px 10px; text-align: center; font-size: 12px; }
+    th { color: #9b988e; font-size: 11px; background: #111110; }
+    .sum { margin-top: 14px; font-size: 12px; color: #c8ff00; }
+  </style>
+</head>
+<body>
+  <h1>Causal Self-Attention Matrix</h1>
+  <p>Toggle stages to see how masking with -∞ before softmax eliminates future leakage.</p>
+  <div class="controls">
+    <button id="b-raw" onclick="setStage('raw')">Raw QKᵀ</button>
+    <button id="b-scaled" onclick="setStage('scaled')">Scaled (/√d)</button>
+    <button id="b-masked" onclick="setStage('masked')">Masked (-∞)</button>
+    <button id="b-softmax" class="active" onclick="setStage('softmax')">Softmax</button>
+    <select id="q-select" onchange="render()">
+      <option value="0">Query 0: The</option>
+      <option value="1">Query 1: model</option>
+      <option value="2" selected>Query 2: reads</option>
+      <option value="3">Query 3: each</option>
+      <option value="4">Query 4: token</option>
+    </select>
+  </div>
+  <table id="grid"></table>
+  <div class="sum" id="summary"></div>
+  <script>
+    const tokens = ['The', 'model', 'reads', 'each', 'token'];
+    const raw = [
+      [1.20, 0.40, -0.30, 0.85, 0.15],
+      [0.75, 1.50, 0.25, -0.40, 0.90],
+      [-0.20, 1.15, 1.40, 0.60, -0.10],
+      [0.50, 0.35, 0.95, 1.10, 0.45],
+      [0.30, 0.80, 1.25, 0.70, 1.65],
+    ];
+    let stage = 'softmax';
+    function softmax(arr) {
+      const m = Math.max(...arr.filter(Number.isFinite));
+      const exps = arr.map(v => v === -Infinity ? 0 : Math.exp(v - m));
+      const s = exps.reduce((a, b) => a + b, 0);
+      return exps.map(e => e / s);
+    }
+    function setStage(s) {
+      stage = s;
+      ['raw','scaled','masked','softmax'].forEach(k => {
+        document.getElementById('b-' + k).classList.toggle('active', k === s);
+      });
+      render();
+    }
+    function render() {
+      const qSel = Number(document.getElementById('q-select').value);
+      const scale = 1 / Math.sqrt(4);
+      const tbl = document.getElementById('grid');
+      let html = '<tr><th>Q \\ K</th>' + tokens.map((t, i) => `<th>${i}:${t}</th>`).join('') + '</tr>';
+      let selectedSum = 0;
+      for (let r = 0; r < tokens.length; r++) {
+        let row = raw[r].slice();
+        if (stage !== 'raw') row = row.map(v => v * scale);
+        if (stage === 'masked' || stage === 'softmax') row = row.map((v, c) => c > r ? -Infinity : v);
+        if (stage === 'softmax') row = softmax(row);
+        if (r === qSel && stage === 'softmax') selectedSum = row.reduce((a, b) => a + b, 0);
+        html += '<tr><th>' + r + ':' + tokens[r] + '</th>' + row.map((v, c) => {
+          const masked = c > r && (stage === 'masked' || stage === 'softmax');
+          const bg = masked ? '#0d0d0c' : stage === 'softmax'
+            ? `rgba(200,255,0,${(v * 0.85).toFixed(2)})`
+            : `rgba(200,255,0,${Math.max(0.05, Math.min(0.4, (v + 1) * 0.14)).toFixed(2)})`;
+          const color = masked ? '#8a4a4a' : (stage === 'softmax' && v > 0.45 ? '#0a0a0a' : '#f0eee6');
+          const border = r === qSel ? '1px solid rgba(200,255,0,0.6)' : '1px solid #1e1e1b';
+          return `<td style="background:${bg};color:${color};border:${border}">${v === -Infinity ? '-∞' : v.toFixed(3)}</td>`;
+        }).join('') + '</tr>';
+      }
+      tbl.innerHTML = html;
+      document.getElementById('summary').textContent = stage === 'softmax'
+        ? `Selected row "${tokens[qSel]}" probability sum = ${selectedSum.toFixed(6)} (future tokens strictly 0.000)`
+        : `Stage: ${stage.toUpperCase()} — switch to Softmax to see normalized attention weights.`;
+    }
+    render();
+  </script>
+</body>
+</html>

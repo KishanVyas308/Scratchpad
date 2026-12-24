@@ -1,0 +1,15 @@
+{
+  "title": "3D Transformer",
+  "description": "Go inside a Transformer. Layer by layer.",
+  "category": "LLM Internals",
+  "track": "Putting It Together",
+  "trackOrder": 3,
+  "topic": "Architecture",
+  "tags": ["3D", "GQA", "RoPE", "SwiGLU"],
+  "order": 5,
+  "hidden": true,
+  "featured": false,
+  "type": "app",
+  "route": "/explorer",
+  "related": ["causal-attention", "rotary-embeddings", "rmsnorm"]
+}

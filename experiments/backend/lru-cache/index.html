@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LRU Cache Visualizer</title>
+  <style>
+    body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0a0a; color: #f0eee6; padding: 24px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    input { background: #111110; border: 1px solid #2c2c28; color: #f0eee6; padding: 6px 10px; width: 120px; font-family: inherit; }
+    button { background: #141412; border: 1px solid #c8ff00; color: #c8ff00; padding: 6px 12px; font-family: inherit; cursor: pointer; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .node { border: 1px solid #363631; background: #141412; padding: 14px 20px; text-align: center; min-width: 72px; }
+    .node.head { border-color: #c8ff00; }
+    .meta { margin-top: 14px; font-size: 12px; color: #9b988e; }
+  </style>
+</head>
+<body>
+  <h1 style="font-size:18px;margin:0 0 6px;">LRU Cache (capacity = 4)</h1>
+  <p style="font-size:12px;color:#9b988e;margin:0 0 16px;">Left = Most Recently Used (MRU). Right = Evicted next (LRU).</p>
+  <div class="controls">
+    <input id="key" placeholder="Key (e.g. A)" value="A" />
+    <button onclick="access()">PUT / GET</button>
+    <button onclick="reset()" style="border-color:#2c2c28;color:#9b988e">Reset</button>
+  </div>
+  <div class="row" id="cache"></div>
+  <div class="meta" id="log"></div>
+  <script>
+    const CAP = 4;
+    let items = ['C', 'B', 'A'];
+    let lastMsg = 'Initialized with MRU → [C, B, A]';
+    function render() {
+      document.getElementById('cache').innerHTML = items.map((k, i) =>
+        `<div class="node ${i === 0 ? 'head' : ''}"><div style="font-size:16px;font-weight:bold;color:${i === 0 ? '#c8ff00' : '#f0eee6'}">${k}</div><div style="font-size:9px;color:#9b988e;margin-top:4px">${i === 0 ? 'MRU' : i === items.length - 1 ? 'LRU' : ''}</div></div>`
+      ).join('');
+      document.getElementById('log').textContent = lastMsg;
+    }
+    function access() {
+      const k = document.getElementById('key').value.trim().toUpperCase();
+      if (!k) return;
+      const idx = items.indexOf(k);
+      if (idx !== -1) {
+        items.splice(idx, 1);
+        items.unshift(k);
+        lastMsg = `HIT "${k}" — promoted to MRU.`;
+      } else {
+        let evicted = null;
+        if (items.length >= CAP) evicted = items.pop();
+        items.unshift(k);
+        lastMsg = evicted ? `MISS "${k}" — inserted at MRU, evicted "${evicted}".` : `MISS "${k}" — inserted at MRU.`;
+      }
+      render();
+    }
+    function reset() { items = []; lastMsg = 'Cache cleared.'; render(); }
+    render();
+  </script>
+</body>
+</html>

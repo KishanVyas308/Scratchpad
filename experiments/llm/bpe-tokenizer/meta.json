@@ -1,0 +1,11 @@
+{
+  "title": "Tiny BPE Tokenizer",
+  "description": "How text gets chopped into tokens.",
+  "category": "LLM Internals",
+  "track": "Foundations",
+  "trackOrder": 1,
+  "topic": "Tokenization",
+  "tags": ["Tokenization", "BPE"],
+  "order": 1,
+  "related": ["causal-attention", "rotary-embeddings"]
+}
