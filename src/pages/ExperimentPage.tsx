@@ -102,7 +102,7 @@ export const ExperimentPage: React.FC = () => {
   useEffect(() => {
     if (!exp) return;
     setSelectedFile(exp.sourceFiles[0]?.url ?? '');
-    recordInteraction();
+    recordInteraction('experiment:'+exp.id);
   }, [exp?.id, recordInteraction]);
 
   useEffect(() => {

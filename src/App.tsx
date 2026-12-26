@@ -4,11 +4,12 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { ExperimentPage } from './pages/ExperimentPage';
-import { TransformerWorldPage } from './features/transformer-world/TransformerWorldPage';
 import { GlitchIntro } from './components/GlitchIntro';
 import { GlobalScratchman } from './components/GlobalScratchman';
 import { IntroProvider } from './context/IntroContext';
 import { ScratchmanProvider } from './context/ScratchmanContext';
+
+const Explorer = React.lazy(() => import('./features/innovation-tree/Explorer'));
 
 export const App: React.FC = () => {
   return (
@@ -21,7 +22,14 @@ export const App: React.FC = () => {
             <main className="flex-1">
               <Routes>
                 <Route path="/" element={<HomePage />} />
-                <Route path="/explorer" element={<TransformerWorldPage />} />
+                <Route
+                  path="/explorer"
+                  element={
+                    <React.Suspense fallback={<div className="lab-grid min-h-screen" />}>
+                      <Explorer />
+                    </React.Suspense>
+                  }
+                />
                 <Route path="/experiments/:categoryKey/:slug" element={<ExperimentPage />} />
                 <Route path="*" element={<HomePage />} />
               </Routes>

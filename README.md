@@ -40,17 +40,20 @@ Currently active on the site:
 - **Causal Self-Attention** — Explore `Q/K/V` projections, `-∞` causal masking, softmax probabilities, weighted sums, and PyTorch verification.
 - **RoPE** — Visualize rotary embeddings in 2D, check norm preservation, and test relative-position dot-product behavior.
 
-### 2D Learning Explorer
+### AI Innovation Tree
 
-Open `/explorer` to step inside the original **2017 Encoder–Decoder Transformer** diagram with smooth spatial zoom transitions, breadcrumbs, and contextual explanations:
+Open `#/explorer` to explore 78 milestones from June 2017 through November 2026. Use the year rail, search, filters or chronological list. Search for a task such as “subtitles”, “inventory” or “bug fix”. Each entry starts with a plain-language explanation, a practical use, an illustrative example and a video guide. Videos and thumbnails need internet access. The local HTML copy opens videos on YouTube, and the hosted site also offers a click-to-load player. Each entry links the problem to an implementation, a limitation, a source and an interactive example. **Trace references** isolates documented connections where available. Related work links are topical suggestions. Dates denote paper submissions or official posts. The Mixtral announcement and paper share one entry.
 
-- Drill down into **Masked Multi-Head Attention**, **BPE** (preprocessing), or **RoPE** (modern extension) all the way to individual dot-product multiplications, softmax exponentials, and weighted sums.
-- Edit numbers live and watch dependent matrices recalculate.
-- Blocks not yet expanded (Encoder MHA, Cross-Attention, Feed Forward, Add & Norm) are clearly labeled as overview-only.
+- `#/explorer?event=transformer-2017` opens a six-layer encoder and decoder with a seeded width-four teaching model. Pick a layer and operation, then a cell. Perturb one embedding and inspect the output. The architecture follows the paper while the numbers are untrained.
+- `#/explorer?event=llama2&compare=llama` compares the two models and explains the choice of KV heads. The modern decoder tab uses a separate small model and compares cached and full logits.
+- `#/explorer?lineage=llama` shows documented connections to LLaMA. `#/explorer?event=mixtral` includes an adjustable two-expert router.
+- Existing `?chapter=bpe`, `?chapter=rope`, `?chapter=attention` and `?node=...` links still work. The isolated attention lab uses “The cat sat down” with independent seeded weights.
+
+To add a milestone, insert a dated entry in `src/features/innovation-tree/catalogue.ts`, define its control and calculation in `experiments.ts` and record the reported result in `evidence.ts`. Claim a direct connection only with supporting evidence. The tree groups entries by year and topic. The test suite checks coverage, date order, links, all controls and numerical traces. It also renders the routes without a browser. Check motion, keyboard navigation and mobile layout separately in a browser.
 
 ### Scratchman
 
-**Scratchman** is the site-wide animated SVG guide created by Kishan Vyas. He enters after the intro animation, glides between sections, points at active components, explains what's happening, and occasionally makes sarcastic comments when you go too deep. You can mute or hide him anytime.
+**Scratchman** is the site-wide animated SVG guide created by Kishan Vyas. He waves, follows the pointer and reacts to each scene. Select him for tips and jokes. His settings menu offers replay, mute and hide. On wide screens his tree greeting folds away when you scroll. After three distinct learning views, or two including a deep dive, he can ask for a GitHub star. Small screens get a badge. Reminders have a 14-day cooldown in local storage. Following the link turns off future reminders in that browser.
 
 > *Other folders inside `experiments/` (`rmsnorm`, `lru-cache`, `tool-call-loop`, `transformer-explorer`) are hidden via `"hidden": true` in their `meta.json` while unfinished.*
 
@@ -64,9 +67,10 @@ npm run dev
 Other scripts from `package.json`:
 
 ```bash
-npm test                  # Run Vitest unit tests (26 tests)
+npm test                  # Run Vitest unit and render tests
 npm run build             # Regenerate experiment index, type-check, and build dist/
 npm run preview           # Preview the production build locally
+npm run build:offline     # Write dist/AI-Innovation-Tree.html for local use
 npm run gen:experiments   # Scan experiments/, validate meta.json, and sync assets
 ```
 
@@ -81,7 +85,8 @@ src/
   context/                # Intro lifecycle & Scratchman state/dialogue
   pages/                  # Homepage & Experiment pages
   features/
-    transformer-world/    # Active nested 2D Transformer Explorer & scene graph
+    innovation-tree/      # Time tree, research, experiments and model traces
+    transformer-world/    # 2017 schematic and nested attention, BPE and RoPE scenes
     labs/                 # Native interactive experiment views & tests
     transformer-explorer/ # Shared deterministic math modules (bpe, rope, tensor, transformer)
 .github/workflows/        # Automated test, build, and GitHub Pages deployment
@@ -89,6 +94,6 @@ src/
 
 ---
 
-> "Learned something? A star wouldn't hurt. Just saying." — Scratchman
+> "I tried to tell a UDP joke. I’m still not sure you got it." — Scratchman
 
 Made by **Kishan Vyas** · [GitHub Repo](https://github.com/KishanVyas308/Scratchpad)

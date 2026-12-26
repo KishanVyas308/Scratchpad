@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { STAR_PROMPTS } from '../content/scratchmanDialogue';
 
 export type ScratchmanPose = 'idle' | 'pointing' | 'thinking' | 'celebrating';
@@ -25,9 +25,9 @@ interface ScratchmanContextValue {
   toggleHidden: () => void;
   toggleMuted: () => void;
   markEntered: () => void;
-  dismissStarPrompt: () => void;
+  dismissStarPrompt: (permanent?: boolean) => void;
   markStarShown: () => void;
-  recordInteraction: () => void;
+  recordInteraction: (id: string) => void;
   recordDeepVisit: () => void;
   setSceneState: (state: ScratchmanSceneState | null) => void;
 }
@@ -36,6 +36,25 @@ const KEY_HIDDEN = 'scratchpad-scratchman-hidden';
 const KEY_MUTED = 'scratchpad-scratchman-muted';
 const KEY_ENTERED = 'scratchpad-scratchman-entered';
 const KEY_STAR_DISMISSED = 'scratchpad-scratchman-star-dismissed';
+
+const KEY_STAR_TIME = 'scratchpad-scratchman-star-time';
+const KEY_STAR_OFF = 'scratchpad-scratchman-star-off';
+export const STAR_COOLDOWN = 14 * 24 * 60 * 60 * 1000;
+
+export function starEligible(visits: number, deepVisits: number, lastShown: number, now: number) {
+  return (
+    (visits >= 3 || (deepVisits > 0 && visits >= 2)) &&
+    (!lastShown || now - lastShown >= STAR_COOLDOWN)
+  );
+}
+
+function lastInvitation() {
+  try {
+    return Number(window.localStorage.getItem(KEY_STAR_TIME)) || 0;
+  } catch {
+    return 0;
+  }
+}
 
 function readStorage(storage: 'local' | 'session', key: string): boolean {
   if (typeof window === 'undefined') return false;
@@ -81,15 +100,16 @@ export const ScratchmanProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [hidden, setHidden] = useState<boolean>(() => readStorage('local', KEY_HIDDEN));
   const [muted, setMuted] = useState<boolean>(() => readStorage('local', KEY_MUTED));
   const [entered, setEntered] = useState<boolean>(() => readStorage('session', KEY_ENTERED));
-  const [starDismissed, setStarDismissed] = useState<boolean>(() =>
-    readStorage('session', KEY_STAR_DISMISSED)
+  const [starDismissed, setStarDismissed] = useState<boolean>(
+    () => readStorage('session', KEY_STAR_DISMISSED) || readStorage('local', KEY_STAR_OFF),
   );
   const [starShown, setStarShown] = useState<boolean>(false);
+  const visited = useRef(new Set<string>());
   const [interactions, setInteractions] = useState<number>(0);
   const [deepVisits, setDeepVisits] = useState<number>(0);
   const [sceneOverride, setSceneOverride] = useState<ScratchmanSceneState | null>(null);
   const [starPromptText] = useState<string>(
-    () => STAR_PROMPTS[Math.floor(Math.random() * STAR_PROMPTS.length)]
+    () => STAR_PROMPTS[Math.floor(Math.random() * STAR_PROMPTS.length)],
   );
 
   const toggleHidden = useCallback(() => {
@@ -113,30 +133,44 @@ export const ScratchmanProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     writeStorage('session', KEY_ENTERED, true);
   }, []);
 
-  const dismissStarPrompt = useCallback(() => {
+  const dismissStarPrompt = useCallback((permanent = false) => {
+    if (permanent) writeStorage('local', KEY_STAR_OFF, true);
     setStarDismissed(true);
     writeStorage('session', KEY_STAR_DISMISSED, true);
   }, []);
 
   const markStarShown = useCallback(() => {
     setStarShown(true);
+    try {
+      window.localStorage.setItem(KEY_STAR_TIME, String(Date.now()));
+    } catch {
+      /* Session state still limits reminders. */
+    }
   }, []);
 
-  const recordInteraction = useCallback(() => {
-    setInteractions((n) => n + 1);
+  const recordInteraction = useCallback((id: string) => {
+    if (visited.current.size >= 3 || visited.current.has(id)) return;
+    visited.current.add(id);
+    setInteractions(visited.current.size);
   }, []);
 
   const recordDeepVisit = useCallback(() => {
     setDeepVisits((n) => n + 1);
   }, []);
 
-  const setSceneState = useCallback((state: ScratchmanSceneState | null) => {
-    setSceneOverride(state);
-  }, []);
+  const setSceneState = useCallback(
+    (state: ScratchmanSceneState | null) => {
+      if (state && state.key !== 'tree') recordInteraction(state.key);
+      setSceneOverride(state);
+    },
+    [recordInteraction],
+  );
 
   // Only eligible after meaningful exploration (never on initial splash or intro)
   const canShowStar =
-    !starDismissed && !starShown && (deepVisits >= 1 || interactions >= 3);
+    !starDismissed &&
+    !starShown &&
+    starEligible(interactions, deepVisits, lastInvitation(), Date.now());
 
   return (
     <ScratchmanContext.Provider

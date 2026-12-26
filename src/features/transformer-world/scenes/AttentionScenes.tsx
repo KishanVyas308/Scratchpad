@@ -56,48 +56,6 @@ export const AttentionScenes: React.FC<AttentionViewProps> = ({
   const baseHead = baseTrace.heads[selectedHead];
   const tokens = trace.tokens;
 
-  /* ---- DEPTH 1: DECODER STACK ---- */
-  if (sceneId === 'decoder') {
-    return (
-      <div className="mx-auto max-w-xl space-y-2.5 font-mono text-xs">
-        <div className="border border-[#242421] bg-[#141412] px-4 py-2.5 text-center text-[#9b988e]">
-          Linear → Softmax (overview)
-        </div>
-        <div className="text-center text-[#3f3f39]">↑</div>
-        <div className="border border-[#242421] bg-[#141412] px-4 py-2.5 text-center text-[#9b988e]">
-          Add & Norm · Feed Forward (overview)
-        </div>
-        <div className="text-center text-[#3f3f39]">↑</div>
-        <div className="border border-[#c7a455]/45 bg-[#16140f] px-4 py-2.5 text-center text-[#e5e2d9]">
-          Cross-Attention ← K, V from Encoder (overview)
-        </div>
-        <div className="text-center text-[#3f3f39]">↑</div>
-        <button
-          type="button"
-          onClick={() => onZoomTo('masked-mha')}
-          className="group flex w-full items-center justify-between border-2 border-[#c8ff00] bg-[#151a0b] px-5 py-4 text-left hover:bg-[#1c240e]"
-        >
-          <div>
-            <div className="text-[10px] uppercase tracking-widest text-[#c8ff00]">
-              Click to enter
-            </div>
-            <div className="mt-0.5 font-display text-lg font-semibold text-[#f0eee6]">
-              Masked Multi-Head Attention
-            </div>
-            <div className="mt-0.5 text-[11px] text-[#9b988e]">
-              Tokens → Q/K/V → Scores → Mask → Softmax → Weighted Sum → single multiply
-            </div>
-          </div>
-          <ArrowUpRight className="h-5 w-5 text-[#c8ff00] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-        </button>
-        <div className="text-center text-[#3f3f39]">↑</div>
-        <div className="border border-[#242421] bg-[#141412] px-4 py-2.5 text-center text-[#9b988e]">
-          Output Embeddings: [{tokens.join(', ')}]
-        </div>
-      </div>
-    );
-  }
-
   /* ---- DEPTH 2: MASKED MULTI-HEAD ATTENTION ---- */
   if (sceneId === 'masked-mha') {
     return (
@@ -310,6 +268,7 @@ export const AttentionScenes: React.FC<AttentionViewProps> = ({
           ))}
         </div>
         <div className="border border-[#c8ff00] bg-[#14180b] p-4 text-base font-bold text-[#c8ff00] tabular-nums">
+          {Math.abs(head.q[selectedQ][selectedDim]-total)>1e-9&&<p>Manual Q override · {head.q[selectedQ][selectedDim].toFixed(4)}. Projection before override follows.</p>}
           Sum = {steps.map((s) => s.product.toFixed(3)).join(' + ')} = {total.toFixed(4)}
         </div>
       </div>
@@ -433,6 +392,8 @@ export const AttentionScenes: React.FC<AttentionViewProps> = ({
           Score Cell ({selectedQ}, {selectedK}): "{tokens[selectedQ]}" attending to "{tokens[selectedK]}"
         </div>
 
+        <button className="line-link" onClick={onToggleMutateToken3}>Change final token · {tokens[3]} → {mutateToken3?'down':'boom'}</button>
+        <p className="text-sm">Largest change in rows 0–2 · {Math.max(...trace.attnOutput.slice(0,3).flatMap((r,i)=>r.map((v,j)=>Math.abs(v-baseTrace.attnOutput[i][j])))).toFixed(7)} vs initial output, including any manual edits.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 font-mono text-xs">
           <div className="border border-[#242421] bg-[#0c0c0b] p-4">
             <div className="text-[10px] text-[#6e6c64]">1. Raw q · k</div>
@@ -626,7 +587,7 @@ export const AttentionScenes: React.FC<AttentionViewProps> = ({
             </thead>
             <tbody>
               {head.probs.map((row, q) => (
-                <tr key={q} className="cursor-pointer" onClick={() => { onSelectQ(q); onZoomTo('attn-softmax-row'); }}>
+                <tr key={q} className="cursor-pointer" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelectQ(q);onZoomTo('attn-softmax-row')}}} onClick={() => { onSelectQ(q); onZoomTo('attn-softmax-row'); }}>
                   <td className="border border-[#242421] bg-[#141412] px-3 py-3 text-[#c8ff00] hover:bg-[#c8ff00]/15">
                     {q}:{tokens[q]} →
                   </td>

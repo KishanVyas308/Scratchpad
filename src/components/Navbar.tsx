@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Compass, FlaskConical, Menu, X } from 'lucide-react';
+import { ArrowUpRight, GitFork, FlaskConical, Menu, X } from 'lucide-react';
 import { ScratchpadLogo } from './ScratchpadLogo';
 import { useIntro } from '../context/IntroContext';
 
@@ -20,13 +20,11 @@ export const Navbar: React.FC = () => {
     },
     {
       to: '/explorer',
-      label: 'Learning Explorer',
-      icon: Compass,
+      label: 'AI Innovation Tree',
+      icon: GitFork,
       match: (p: string) => p.startsWith('/explorer'),
     },
   ];
-
-  const isExplorer = location.pathname.startsWith('/explorer');
 
   return (
     <header
@@ -40,7 +38,7 @@ export const Navbar: React.FC = () => {
           : undefined
       }
     >
-      <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-2 items-center px-4 sm:px-6 md:grid-cols-3 lg:px-8">
+      <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-2 items-center px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-8">
         {/* Left: Logo & wordmark */}
         <div className="flex items-center">
           <Link
@@ -57,7 +55,7 @@ export const Navbar: React.FC = () => {
 
         {/* Center: Primary navigation */}
         <nav
-          className="hidden items-center justify-center gap-6 md:flex"
+          className="hidden items-center justify-center gap-4 lg:gap-7 md:flex"
           aria-label="Primary navigation"
         >
           {navItems.map((item) => {
@@ -86,16 +84,14 @@ export const Navbar: React.FC = () => {
 
         {/* Right: Single clear CTA / Mobile toggle */}
         <div className="flex items-center justify-end gap-2">
-          {!isExplorer && (
-            <Link
-              to="/explorer"
-              className="hidden h-9 items-center gap-1.5 bg-[#c8ff00] px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0a0a0a] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f0eee6] md:inline-flex"
-            >
-              <span>Open Explorer</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
-
+          <a
+            href="https://github.com/KishanVyas308/Scratchpad"
+            target="_blank"
+            rel="noreferrer"
+            className="hidden md:inline-flex items-center gap-2 text-xs text-[#bbbbae] font-mono hover:text-lime-300"
+          >
+            GitHub <ArrowUpRight size={15} />
+          </a>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}

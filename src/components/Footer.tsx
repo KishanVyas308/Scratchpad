@@ -34,7 +34,7 @@ export const Footer: React.FC = () => {
             to="/explorer"
             className="transition-colors hover:text-[#f0eee6] focus-visible:outline-none focus-visible:text-[#c8ff00]"
           >
-            Learning Explorer
+            AI Innovation Tree
           </Link>
         </nav>
       </div>

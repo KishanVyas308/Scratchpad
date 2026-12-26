@@ -1,35 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { guides } from '../innovation-tree/guides';
+import { useJourney } from '../innovation-tree/journey';
 import { ArrowLeft, ChevronRight, Home } from 'lucide-react';
 import { DEFAULT_BPE_CORPUS, trainBPE } from '../transformer-explorer/math/bpe';
 import { computeWorldAttention } from './engine';
 import { SCENE_GRAPH, WorldSceneId, getSceneAncestors } from './sceneGraph';
 import { ScratchmanPose, useScratchman } from '../../context/ScratchmanContext';
 import { InspectorDrawer } from './components/InspectorDrawer';
-import { ArchitectureScene } from './scenes/ArchitectureScene';
+
 import { AttentionScenes } from './scenes/AttentionScenes';
 import { BPEScenes } from './scenes/BPEScenes';
 import { RoPEScenes } from './scenes/RoPEScenes';
 
-function resolveInitialScene(searchParams: URLSearchParams): WorldSceneId {
-  const nodeParam = searchParams.get('node');
-  if (nodeParam && nodeParam in SCENE_GRAPH) {
-    return nodeParam as WorldSceneId;
-  }
-  const chapter = searchParams.get('chapter');
-  if (chapter === 'bpe') return 'bpe-root';
-  if (chapter === 'attention') return 'masked-mha';
-  if (chapter === 'rope') return 'rope-root';
-  return 'transformer';
-}
-
-export const TransformerWorldPage: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { setSceneState, recordDeepVisit, recordInteraction } = useScratchman();
-  const [sceneId, setSceneId] = useState<WorldSceneId>(() => resolveInitialScene(searchParams));
-  const [zoomDir, setZoomDir] = useState<'in' | 'out'>('in');
-  const [pointTarget, setPointTarget] = useState<string | null>(null);
-
+export const TransformerWorldPage = ({ sceneId }: { sceneId: WorldSceneId }) => {
+  const { go, home, back, stack } = useJourney();
+  const { setSceneState, recordDeepVisit } = useScratchman();
   // Shared Causal Attention state preserved across all nested levels
   const [selectedHead, setSelectedHead] = useState(0);
   const [selectedQ, setSelectedQ] = useState(2); // "sat"
@@ -62,64 +47,28 @@ export const TransformerWorldPage: React.FC = () => {
   const baseTrace = useMemo(() => computeWorldAttention({}), []);
   const trace = useMemo(
     () => computeWorldAttention({ mutateToken3, qOverrides, kOverrides }),
-    [mutateToken3, qOverrides, kOverrides]
+    [mutateToken3, qOverrides, kOverrides],
   );
   const bpeModel = useMemo(() => trainBPE(corpus, 14), [corpus]);
   const hasEdits =
     Object.keys(qOverrides).length > 0 || Object.keys(kOverrides).length > 0 || mutateToken3;
 
-  // Keep URL in sync for deep links & refresh persistence
-  useEffect(() => {
-    setSearchParams({ node: sceneId }, { replace: true });
-  }, [sceneId, setSearchParams]);
-
-  // Keyboard zoom-out (Escape / Backspace outside inputs)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      ) {
-        return;
-      }
-      if (e.key === 'Escape' && meta.parentId) {
-        zoomTo(meta.parentId);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta.parentId]);
-
   const zoomTo = (nextId: WorldSceneId) => {
-    const currentDepth = SCENE_GRAPH[sceneId].depth;
-    const nextDepth = SCENE_GRAPH[nextId].depth;
-    setZoomDir(nextDepth < currentDepth ? 'out' : 'in');
-    setPointTarget(null);
-    setSceneId(nextId);
-    recordInteraction();
+    go('?event=transformer-2017&node=' + nextId);
   };
-
-  const pose: ScratchmanPose = meta.isDeepest
-    ? 'celebrating'
-    : pointTarget
-      ? 'pointing'
-      : meta.depth >= 4
-        ? 'thinking'
-        : 'idle';
-
-  const dialogueLines = pointTarget
-    ? [`That's ${pointTarget}. Click it to take a look inside.`]
-    : meta.dialogue;
-
+  const up = () => (stack.length ? back() : zoomTo(meta.parentId || 'transformer'));
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !(e.target as HTMLElement).matches('input,select,textarea')) up();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  const pose: ScratchmanPose = meta.isDeepest ? 'celebrating' : meta.depth >= 4 ? 'thinking' : 'idle';
   // Drive the single persistent global Scratchman with scene-aware pose & gliding side
   // Hovering only updates his pointing pose; dialogue stays calm and doesn't spam on mousemove.
   useEffect(() => {
-    const anchor =
-      meta.branch === 'bpe' || meta.branch === 'rope'
-        ? 'bottom-left'
-        : 'bottom-right';
+    const anchor = meta.branch === 'bpe' || meta.branch === 'rope' ? 'bottom-left' : 'bottom-right';
     setSceneState({
       key: `world:${sceneId}`,
       lines: meta.dialogue,
@@ -140,10 +89,7 @@ export const TransformerWorldPage: React.FC = () => {
     return () => setSceneState(null);
   }, [setSceneState]);
 
-  const branchAccent =
-    meta.branch === 'rope'
-      ? '#5eb8c4'
-      : '#c8ff00';
+  const branchAccent = meta.branch === 'rope' ? '#5eb8c4' : '#c8ff00';
 
   return (
     <div className="lab-grid flex min-h-[calc(100vh-4rem)] flex-col bg-[#0a0a0a]">
@@ -154,6 +100,9 @@ export const TransformerWorldPage: React.FC = () => {
             className="flex flex-wrap items-center gap-1 font-mono text-[11px]"
             aria-label="Architecture depth breadcrumbs"
           >
+            <button className="text-lime-300" onClick={home}>
+              ← Tree /
+            </button>
             {ancestors.map((node, i) => {
               const isCurrent = node.id === sceneId;
               return (
@@ -184,7 +133,7 @@ export const TransformerWorldPage: React.FC = () => {
             {meta.parentId && (
               <button
                 type="button"
-                onClick={() => zoomTo(meta.parentId!)}
+                onClick={up}
                 className="inline-flex items-center gap-1 border border-[#2c2c28] bg-[#111110] px-2.5 py-1 uppercase text-[#e5e2d9] hover:border-[#c8ff00] hover:text-[#c8ff00]"
               >
                 <ArrowLeft className="h-3 w-3" />
@@ -207,13 +156,13 @@ export const TransformerWorldPage: React.FC = () => {
 
       {/* Central zoomable world stage */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-28 pt-6 sm:px-6 lg:px-8">
-        <div
-          key={sceneId}
-          className={zoomDir === 'out' ? 'world-zoom-out' : 'world-zoom-in'}
-        >
+        <div key={sceneId} className="lab-step">
           {/* Scene title header */}
           <div className="mb-6">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-widest" style={{ color: branchAccent }}>
+            <div
+              className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-widest"
+              style={{ color: branchAccent }}
+            >
               <span>{meta.branch === 'root' ? 'Outer Architecture' : meta.branch}</span>
               <span className="text-[#4a4a42]">·</span>
               <span>Level {meta.depth}</span>
@@ -229,20 +178,46 @@ export const TransformerWorldPage: React.FC = () => {
             <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-[#f0eee6] sm:text-4xl">
               {meta.label}
             </h1>
-            <p className="mt-1.5 max-w-3xl text-sm text-[#9b988e]">
-              {meta.subtitle}
-            </p>
+            <p className="mt-1.5 max-w-3xl text-sm text-[#9b988e]">{meta.subtitle}</p>
           </div>
 
-          {/* Interactive nested canvas */}
-          <div className="border border-[#242421] bg-[#0e0e0d]/90 p-5 sm:p-7">
-            {meta.branch === 'root' && (
-              <ArchitectureScene
-                onZoomTo={zoomTo}
-                onPoint={(label) => setPointTarget(label)}
-              />
+          <div className="quick mb-4">
+            {stack.length > 0 && <button onClick={() => back()}>← Previous view</button>}
+            <a
+              href={
+                'https://arxiv.org/abs/' +
+                (meta.branch === 'rope'
+                  ? '2104.09864'
+                  : meta.branch === 'bpe'
+                    ? '1508.07909'
+                    : '1706.03762')
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              Research paper ↗
+            </a>
+            <a
+              href={
+                'https://www.youtube.com/watch?v=' +
+                (meta.branch === 'rope'
+                  ? guides.rope.video
+                  : meta.branch === 'bpe'
+                    ? guides.sentencepiece.video
+                    : 'eMlx5fFNoYc')
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              Watch a video guide ↗
+            </a>
+            {meta.branch === 'attention' && (
+              <span>
+                Practice example with repeatable numbers {hasEdits ? '· manual changes active' : ''}
+              </span>
             )}
-
+          </div>
+          <div className="border border-[#242421] bg-[#0e0e0d]/90 p-2 sm:p-7">
             {meta.branch === 'attention' && (
               <AttentionScenes
                 sceneId={sceneId}
@@ -326,7 +301,7 @@ export const TransformerWorldPage: React.FC = () => {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => zoomTo(meta.parentId!)}
+                  onClick={up}
                   className="border border-[#c8ff00]/60 px-3 py-1 text-[#c8ff00] hover:bg-[#c8ff00]/15"
                 >
                   ← Zoom out

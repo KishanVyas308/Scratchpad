@@ -1,3 +1,4 @@
+import {Glyph} from '../features/innovation-tree/Glyph';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Box, Code2, FileText, Search, X } from 'lucide-react';
@@ -211,7 +212,7 @@ export const HomePage: React.FC = () => {
     <div className="lab-grid min-h-[calc(100vh-4rem)]">
       {/* 1. HERO */}
       <section className="border-b border-[#242421]">
-        <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+        <div className="home-hero mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <div className="w-full">
             <h1 className="font-display font-semibold tracking-tight text-[#f0eee6]">
               <span
@@ -221,7 +222,7 @@ export const HomePage: React.FC = () => {
                 Learning <span className="text-[#c8ff00]">sh*t.</span>
               </span>
               <span
-                className="mt-2 block min-h-[2.2em] text-2xl leading-[1.15] sm:min-h-[1.2em] sm:text-4xl md:whitespace-nowrap lg:text-5xl"
+                className="mt-2 block min-h-[2.2em] text-2xl leading-[1.15] sm:min-h-[2.3em] sm:text-4xl lg:text-[clamp(30px,3.15vw,46px)]"
                 style={revealStyle(160, 10)}
               >
                 <TypewriterLine
@@ -234,7 +235,7 @@ export const HomePage: React.FC = () => {
               className="mt-5 max-w-xl text-base leading-relaxed text-[#9b988e] sm:text-lg"
               style={revealStyle(260, 8)}
             >
-              Taking things apart to see how they actually work.
+              Take a model apart, change the numbers and see what holds up.
             </p>
 
             <div
@@ -253,9 +254,14 @@ export const HomePage: React.FC = () => {
                 to="/explorer"
                 className="inline-flex h-10 items-center gap-2 border border-[#363631] bg-[#111110] px-5 font-mono text-xs uppercase tracking-wider text-[#f0eee6] transition-colors hover:border-[#c8ff00]/70 hover:text-[#c8ff00] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c8ff00]"
               >
-                Open Explorer
+                AI Innovation Tree <ArrowUpRight size={16}/>
               </Link>
             </div>
+          </div>
+          <div className="home-fork" style={revealStyle(360,8)}>
+          <Link to="/explorer" aria-label="Follow the AI innovation tree"><Glyph/><span>2017  /  Transformer</span></Link>
+          <svg viewBox="0 0 300 60" aria-hidden><path d="M150 0C150 45 50 10 50 60M150 0C150 45 250 10 250 60" fill="none" stroke="currentColor"/></svg>
+          <div><Link to="/explorer?event=gpt">GPT ↗</Link><Link to="/explorer?event=bert">BERT ↗</Link></div>
           </div>
         </div>
       </section>

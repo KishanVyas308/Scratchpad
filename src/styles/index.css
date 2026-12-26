@@ -271,74 +271,24 @@ body {
 .world-zoom-in { animation: world-zoom-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .world-zoom-out { animation: world-zoom-out 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
-/* Scratchman mascot & speech bubble animations */
-@keyframes scratchman-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95%, 97% { transform: scaleY(0.12); }
-}
-
-@keyframes scratchman-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-
-@keyframes scratchman-bubble-in {
-  0% { opacity: 0; transform: translateY(6px) scale(0.97); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.scratchman-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: scratchman-blink 4.6s ease-in-out infinite;
-}
-
-.scratchman-float {
-  animation: scratchman-float 3.8s ease-in-out infinite;
-}
-
-.scratchman-bubble {
-  animation: scratchman-bubble-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes scratchman-enter {
-  0% { opacity: 0; transform: translateY(22px) scale(0.76); }
-  55% { opacity: 1; transform: translateY(-6px) scale(1.04); }
-  78% { opacity: 1; transform: translateY(2px) scale(0.98); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes scratchman-pixel-a {
-  0% { opacity: 1; transform: translate(-26px, -22px) scale(1.2); }
-  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-}
-
-@keyframes scratchman-pixel-b {
-  0% { opacity: 1; transform: translate(28px, -18px) scale(1.2); }
-  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-}
-
-@keyframes scratchman-pixel-c {
-  0% { opacity: 1; transform: translate(-22px, 24px) scale(1.1); }
-  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-}
-
-@keyframes scratchman-pixel-d {
-  0% { opacity: 1; transform: translate(24px, 20px) scale(1.1); }
-  100% { opacity: 0; transform: translate(0, 0) scale(0.2); }
-}
-
-.scratchman-enter {
-  animation: scratchman-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.scratchman-pixel-a { animation: scratchman-pixel-a 420ms ease-out forwards; }
-.scratchman-pixel-b { animation: scratchman-pixel-b 420ms ease-out 40ms forwards; }
-.scratchman-pixel-c { animation: scratchman-pixel-c 420ms ease-out 70ms forwards; }
-.scratchman-pixel-d { animation: scratchman-pixel-d 420ms ease-out 90ms forwards; }
-
 .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.35rem 0;
 }
+
+/* Keep the site header and explorer toolbar in the document's scroll context. */
+html,body{overflow-x:clip}
+button:not(:disabled),summary{cursor:pointer}
+.home-hero{display:grid;grid-template-columns:minmax(0,1fr) 32%;align-items:center;gap:3%}
+.home-fork{display:grid;justify-items:center;color:#c8ff00;font:12px var(--font-mono);letter-spacing:.08em}
+.home-fork a{display:grid;justify-items:center;padding:5px}
+.home-fork .stack-glyph{width:min(100%,340px);color:#c8ff00;transition:transform .35s}
+.home-fork>svg{width:86%}
+.home-fork>div{display:flex;justify-content:space-between;width:76%;color:#e3e4da}
+.home-fork a:hover{color:#c8ff00}
+@media(max-width:820px){
+.home-hero{display:block}
+.home-fork{display:none}
+}
+@media(prefers-reduced-motion:reduce){.guide-dock *, .journey *,.home-fork *{animation:none!important;transition:none!important}}

@@ -1,26 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion, useSpring } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
-import { Eye, EyeOff, RotateCcw, Star, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  MessageCircleOff,
+  MessageCircle,
+  RotateCcw,
+  Smile,
+  Star,
+  X,
+} from 'lucide-react';
 import { useIntro } from '../context/IntroContext';
 import { useScratchman } from '../context/ScratchmanContext';
-import { GITHUB_REPO_URL, getRouteDialogue } from '../content/scratchmanDialogue';
+import { GITHUB_REPO_URL, getRouteDialogue, JOKES, sceneQuip } from '../content/scratchmanDialogue';
+import { ScratchmanRobot } from './ScratchmanRobot';
+import '../styles/scratchman.css';
 
-/**
- * Scratchman 2.0 — single persistent site-wide animated guide.
- * - Never renders before or during the splash screen.
- * - Waits ~400ms after splash fully completes, then pixel-assembles into view once per session.
- * - Glides smoothly between left/right anchors across pages and nested explorer views.
- * - Shows a tasteful, dismissible GitHub star request inside the same speech bubble
- *   only after real learning progress (never during introduction).
- */
-export const GlobalScratchman: React.FC = () => {
+export function GlobalScratchman() {
   const { phase } = useIntro();
   const { pathname } = useLocation();
   const {
     hidden,
     muted,
     entered,
-    starDismissed,
     canShowStar,
     starPromptText,
     sceneOverride,
@@ -30,359 +35,414 @@ export const GlobalScratchman: React.FC = () => {
     dismissStarPrompt,
     markStarShown,
   } = useScratchman();
+  const reduce = useReducedMotion();
+  const firstHome = useRef(!entered && pathname === '/');
+  const scene = sceneOverride ?? getRouteDialogue(pathname, !firstHome.current);
+  const { key, pose, isDeepest, anchor } = scene;
+  const quip = sceneQuip(key);
+  const lines = quip ? [quip, ...scene.lines] : scene.lines;
+  const explorer = pathname.startsWith('/explorer');
+  const [ready, setReady] = useState(entered);
+  const [left, setLeft] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [line, setLine] = useState(0);
+  const [joke, setJoke] = useState<number | null>(null);
+  const jokeIndex = useRef(Math.floor(Math.random() * JOKES.length));
+  const [hovered, setHovered] = useState(false);
+  const [invite, setInvite] = useState(false);
+  const [cheer, setCheer] = useState(false);
+  const [replay, setReplay] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const dismissed = useRef(false);
+  const greetedTree = useRef(false);
+  const greeting = useRef(false);
+  const dock = useRef<HTMLDivElement>(null);
+  const robot = useRef<HTMLButtonElement>(null);
+  const settings = useRef<HTMLButtonElement>(null);
+  const x = useSpring(0, { stiffness: 180, damping: 27 });
+  const gaze = useSpring(0, { stiffness: 155, damping: 21 });
+  const pitch = useSpring(0, { stiffness: 155, damping: 21 });
+  const active = ready && phase === 'done';
+  const speech = invite ? starPromptText : joke !== null ? JOKES[joke] : (lines[line] ?? lines[0]);
+  const next = lines.length > 1 && joke === null;
 
-  const [readyToAppear, setReadyToAppear] = useState<boolean>(entered);
-  const [assembling, setAssembling] = useState<boolean>(false);
-  const [bubbleReady, setBubbleReady] = useState<boolean>(entered);
-  const [lineIdx, setLineIdx] = useState(0);
-  const [bubbleClosed, setBubbleClosed] = useState(false);
-  const [displayed, setDisplayed] = useState('');
-  const [showStarCard, setShowStarCard] = useState(false);
-
-  // Orchestrate entrance strictly AFTER splash + split transition complete (phase === 'done')
   useEffect(() => {
-    if (phase !== 'done') return;
+    if (pathname !== '/') firstHome.current = false;
+    if (phase !== 'done' || ready) return;
+    const timer = window.setTimeout(
+      () => {
+        setReady(true);
+        markEntered();
+      },
+      reduce ? 0 : 350,
+    );
+    return () => window.clearTimeout(timer);
+  }, [phase, ready, pathname, reduce, markEntered]);
 
-    if (entered) {
-      setReadyToAppear(true);
-      setBubbleReady(true);
+  useLayoutEffect(() => {
+    greeting.current = false;
+    setLine(0);
+    setJoke(null);
+    setMenu(false);
+    setInvite(false);
+    setCheer(false);
+    setOpen(!hidden && !muted && !explorer && innerWidth >= 700 && !dismissed.current);
+  }, [key, hidden, muted, explorer]);
+
+  // Greet on the first desktop tree visit, after the tree's own welcome.
+  // Leave the view clear as soon as the reader starts exploring.
+  useEffect(() => {
+    if (
+      key !== 'tree' ||
+      greetedTree.current ||
+      !active ||
+      hidden ||
+      muted ||
+      open ||
+      moving ||
+      innerWidth < 1000 ||
+      dismissed.current
+    )
       return;
+    const timer = window.setTimeout(() => {
+      if (document.hidden || scrollY > 30 || document.activeElement?.matches('input,select,textarea'))
+        return;
+      greetedTree.current = true;
+      greeting.current = true;
+      setOpen(true);
+    }, 2100);
+    return () => clearTimeout(timer);
+  }, [key, active, hidden, muted, open, moving]);
+
+  // Move as a single unit, including the bubble. Ignore focus inside our own controls.
+  useLayoutEffect(() => {
+    const el = dock.current;
+    if (!el || hidden || !active) return;
+    let timeout = 0;
+    function place() {
+      if (!el) return;
+      const narrow = innerWidth <= 820;
+      const margin = narrow ? 12 : 20;
+      const focus = document.activeElement;
+      const rect = focus?.getBoundingClientRect();
+      const avoid =
+        rect && focus !== document.body && !el.contains(focus) && rect.bottom > innerHeight - 188;
+      const onLeft = avoid
+        ? rect.left + rect.width / 2 > innerWidth / 2
+        : !narrow && anchor === 'bottom-left';
+      setLeft(onLeft);
+      const dest = onLeft ? margin : document.documentElement.clientWidth - el.offsetWidth - margin;
+      if (reduce || !x.get()) x.jump(dest);
+      else x.set(dest);
     }
-
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduced) {
-      setReadyToAppear(true);
-      setBubbleReady(true);
-      markEntered();
-      return;
+    function look(event: PointerEvent) {
+      if (event.pointerType === 'touch') return;
+      const dx = event.clientX - x.get() - (el?.offsetWidth || 0) * 0.5;
+      const dy = event.clientY - innerHeight + 58;
+      gaze.set(3.6 * Math.tanh(dx / 130));
+      pitch.set(2.3 * Math.tanh(dy / 180));
     }
-
-    // Wait ~400ms after splash completes, then pixel-assemble Scratchman into life
-    const t1 = window.setTimeout(() => {
-      setReadyToAppear(true);
-      setAssembling(true);
-    }, 400);
-
-    // Light up bubble right after his landing animation finishes
-    const t2 = window.setTimeout(() => {
-      setAssembling(false);
-      setBubbleReady(true);
-      markEntered();
-    }, 980);
-
+    function rest() {
+      gaze.set(0);
+      pitch.set(0);
+    }
+    function scroll() {
+      if (greeting.current && !el?.matches(':focus-within')) {
+        setOpen(false);
+        greeting.current = false;
+      }
+      setMoving(true);
+      clearTimeout(timeout);
+      timeout = window.setTimeout(() => {
+        setMoving(false);
+        place();
+      }, 250);
+    }
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', scroll, { passive: true });
+    document.addEventListener('focusin', place);
+    if (!reduce) document.addEventListener('pointermove', look, { passive: true });
+    document.addEventListener('pointerleave', rest);
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      clearTimeout(timeout);
+      setMoving(false);
+      rest();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', scroll);
+      document.removeEventListener('focusin', place);
+      document.removeEventListener('pointermove', look);
+      document.removeEventListener('pointerleave', rest);
     };
-  }, [phase, entered, markEntered]);
+  }, [active, hidden, anchor, x, reduce, gaze, pitch]);
 
-  const fallback = getRouteDialogue(pathname, entered);
-  const activeState = sceneOverride ?? fallback;
-  const {
-    key,
-    lines,
-    pose,
-    anchor = 'bottom-right',
-    isDeepest = false,
-    allowStarPrompt = false,
-  } = activeState;
-
-  // Reset bubble cleanly when switching routes or explorer scenes
+  const close = useCallback(() => {
+    dismissed.current = true;
+    setOpen(false);
+    setMenu(false);
+    setInvite(false);
+    setJoke(null);
+    robot.current?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
-    setLineIdx(0);
-    setBubbleClosed(muted);
-  }, [key, muted]);
+    if (!open || hidden) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (!dock.current?.contains(event.target as Node) && event.target !== document.body) return;
+      event.stopPropagation();
+      if (menu && !muted) {
+        setMenu(false);
+        settings.current?.focus();
+      } else close();
+    };
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, [menu, muted, hidden, open, close]);
 
-  // Trigger tasteful GitHub star invite strictly after real deep exploration / engagement
+  // Wait for a quiet moment. On a small screen leave a star badge until the
+  // visitor opens the guide. A collapsed or muted guide stays that way.
+  const eligible =
+    active && canShowStar && !muted && !hidden && !invite && !menu && !moving && joke === null;
   useEffect(() => {
-    if (readyToAppear && bubbleReady && canShowStar && (allowStarPrompt || pathname.startsWith('/experiments/'))) {
-      setShowStarCard(true);
+    if (!eligible || (!open && (innerWidth <= 820 || dismissed.current))) return;
+    const timer = window.setTimeout(() => {
+      if (
+        document.hidden ||
+        dock.current?.matches(':hover, :focus-within') ||
+        document.activeElement?.matches('input,select,textarea,[contenteditable]')
+      )
+        return;
+      greeting.current = false;
+      setInvite(true);
+      setOpen(true);
+      markStarShown();
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [key, eligible, open, markStarShown]);
+
+  useEffect(() => {
+    if (!open || !active || reduce || muted || menu || moving) {
+      setSpeaking(false);
+      return;
+    }
+    setSpeaking(true);
+    const timer = window.setTimeout(
+      () => setSpeaking(false),
+      Math.min(1600, 350 + speech.length * 10),
+    );
+    return () => window.clearTimeout(timer);
+  }, [active, open, speech, replay, reduce, muted, menu, moving]);
+
+  useEffect(() => {
+    if (!cheer) return;
+    const timer = window.setTimeout(() => setCheer(false), 2200);
+    return () => window.clearTimeout(timer);
+  }, [cheer]);
+
+  if (!active) return null;
+  if (hidden)
+    return (
+      <button
+        type="button"
+        className="sm-restore"
+        onClick={() => {
+          dismissed.current = false;
+          toggleHidden();
+        }}
+      >
+        <Eye size={14} /> Show Scratchman
+      </button>
+    );
+
+  function toggle() {
+    if (open) {
+      close();
+      return;
+    }
+    dismissed.current = false;
+    if (eligible) {
+      setInvite(true);
       markStarShown();
     }
-  }, [readyToAppear, bubbleReady, canShowStar, allowStarPrompt, pathname, markStarShown]);
-
-  const currentLine = lines[Math.min(lineIdx, lines.length - 1)] ?? '';
-
-  // Smooth dialogue typing
-  useEffect(() => {
-    if (!readyToAppear || !bubbleReady || hidden || bubbleClosed || muted || !currentLine) return;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setDisplayed(currentLine);
-      return;
-    }
-
-    setDisplayed('');
-    let i = 0;
-    const id = window.setInterval(() => {
-      i += 2;
-      if (i >= currentLine.length) {
-        setDisplayed(currentLine);
-        window.clearInterval(id);
-      } else {
-        setDisplayed(currentLine.slice(0, i));
-      }
-    }, 16);
-
-    return () => window.clearInterval(id);
-  }, [currentLine, readyToAppear, bubbleReady, hidden, bubbleClosed, muted, key, lineIdx]);
-
-  // Do not render before/during splash or before entrance delay completes
-  if (phase !== 'done' || !readyToAppear) return null;
-
-  const alignLeft = anchor === 'bottom-left';
-  const isTyping = displayed.length < currentLine.length;
-  const hasNext = lineIdx < lines.length - 1;
-
-  if (hidden) {
-    return (
-      <div className="fixed bottom-4 right-4 z-40">
-        <button
-          type="button"
-          onClick={toggleHidden}
-          className="inline-flex items-center gap-1.5 border border-[#2c2c28] bg-[#10100e]/95 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[#9b988e] shadow-lg transition-colors hover:border-[#c8ff00] hover:text-[#c8ff00] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c8ff00]"
-        >
-          <Eye className="h-3.5 w-3.5" />
-          Scratchman
-        </button>
-      </div>
-    );
+    setMenu(muted);
+    setOpen(true);
   }
+  function nextJoke() {
+    setJoke(jokeIndex.current);
+    jokeIndex.current = (jokeIndex.current + 1) % JOKES.length;
+  }
+  function finishInvite(clicked: boolean) {
+    dismissStarPrompt(clicked);
+    setInvite(false);
+    if (clicked) setCheer(true);
+    if (explorer || innerWidth <= 820) close();
+  }
+  const excited = Boolean(cheer || pose === 'celebrating' || isDeepest);
+  const smiling = hovered || (open && (joke !== null || invite));
+  const showBadge = eligible && !open;
 
   return (
-    <div
-      className={`pointer-events-none fixed bottom-4 z-40 flex max-w-[calc(100vw-1.5rem)] items-end gap-3 transition-[left,right,transform] duration-500 ease-out sm:bottom-5 sm:max-w-[460px] ${
-        alignLeft ? 'left-3 flex-row sm:left-5' : 'right-3 flex-row-reverse sm:right-5'
-      }`}
-      aria-live="polite"
+    <motion.div
+      ref={dock}
+      style={{ x }}
+      className={'guide-dock ' + (left ? 'dock-left' : 'dock-right') + (moving ? ' travelling' : '')}
     >
-      {/* Larger, sharper geometric Scratchman SVG with pixel-assembly entrance */}
-      <div className={`pointer-events-auto relative shrink-0 ${assembling ? 'scratchman-enter' : ''}`}>
-        {assembling && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-            <span className="scratchman-pixel-a absolute h-2.5 w-2.5 bg-[#c8ff00]" />
-            <span className="scratchman-pixel-b absolute h-2 w-2 bg-[#f0eee6]" />
-            <span className="scratchman-pixel-c absolute h-2 w-2 bg-[#c8ff00]" />
-            <span className="scratchman-pixel-d absolute h-2.5 w-2.5 bg-[#c8ff00]" />
-          </div>
+      <button
+        type="button"
+        ref={robot}
+        className="sm-character"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={open ? 'scratchman-panel' : undefined}
+        aria-label={
+          open
+            ? 'Close Scratchman'
+            : muted
+              ? 'Scratchman settings'
+              : showBadge
+                ? 'Open Scratchman’s GitHub invitation'
+                : 'Talk to Scratchman'
+        }
+      >
+        <ScratchmanRobot
+          pose={pose}
+          gaze={gaze}
+          pitch={pitch}
+          left={left}
+          speaking={speaking}
+          smiling={smiling}
+          excited={excited}
+          wave={
+            hovered ||
+            (open && (invite || (speaking && (key === 'route:home-intro' || key === 'tree'))))
+          }
+        />
+        {showBadge && (
+          <span className="sm-badge">
+            <Star size={13} fill="currentColor" />
+          </span>
         )}
-
-        <button
-          type="button"
-          onClick={() => setBubbleClosed((v) => !v)}
-          aria-label={bubbleClosed ? 'Show Scratchman speech bubble' : 'Dismiss Scratchman bubble'}
-          className={`scratchman-float relative block border bg-[#0e0e0d]/95 p-1.5 shadow-2xl transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#c8ff00] ${
-            isDeepest || pose === 'celebrating'
-              ? 'border-[#c8ff00]'
-              : 'border-[#3a3a34] hover:border-[#c8ff00]/80'
-          }`}
+      </button>
+      {open && (
+        <section
+          onPointerDown={() => {
+            greeting.current = false;
+          }}
+          onFocus={() => {
+            greeting.current = false;
+          }}
+          aria-label="Scratchman"
+          id="scratchman-panel"
+          className="sm-balloon"
         >
-          <svg
-            viewBox="0 0 64 64"
-            className="h-16 w-16 sm:h-[78px] sm:w-[78px]"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            {(pose === 'celebrating' || isDeepest) && (
-              <g stroke="#c8ff00" strokeWidth="2.2" strokeLinecap="square">
-                <line x1="7" y1="9" x2="13" y2="15" />
-                <line x1="57" y1="9" x2="51" y2="15" />
-                <line x1="32" y1="2" x2="32" y2="7" />
-              </g>
-            )}
-
-            {/* Antenna */}
-            <line x1="32" y1="10" x2="32" y2="18" stroke="#6e6c64" strokeWidth="2" />
-            <rect
-              x="28"
-              y="6"
-              width="8"
-              height="4.5"
-              fill={pose === 'celebrating' || isDeepest ? '#c8ff00' : '#f0eee6'}
-            />
-
-            {/* Head */}
-            <rect x="12" y="18" width="40" height="27" fill="#141412" stroke="#f0eee6" strokeWidth="2" />
-            <path d="M10 24V15.5H19M54 24V15.5H45" stroke="#c8ff00" strokeWidth="2" />
-
-            {/* Bright blinking visor eyes */}
-            <rect
-              className="scratchman-eye"
-              x="19"
-              y={pose === 'thinking' ? '28.5' : '26.5'}
-              width="9"
-              height={pose === 'thinking' ? '3.5' : pose === 'celebrating' || isDeepest ? '4.5' : '7'}
-              fill="#c8ff00"
-            />
-            <rect
-              className="scratchman-eye"
-              x="36"
-              y={pose === 'thinking' ? '28.5' : '26.5'}
-              width="9"
-              height={pose === 'thinking' ? '3.5' : pose === 'celebrating' || isDeepest ? '4.5' : '7'}
-              fill="#c8ff00"
-            />
-
-            {/* Expressive mouth */}
-            <path
-              d={
-                pose === 'celebrating' || isDeepest
-                  ? 'M24 38.5L32 42.5L40 38.5'
-                  : pose === 'thinking'
-                    ? 'M26 39.5H34L37 37.5'
-                    : 'M25 39H39'
-              }
-              stroke="#d6d3c8"
-              strokeWidth="1.9"
-              strokeLinecap="square"
-            />
-
-            {/* Body */}
-            <rect x="18" y="45" width="28" height="15" fill="#141412" stroke="#3a3a34" strokeWidth="2" />
-            <path d="M36.5 49.5H27.5L25.5 52.5H35.5L33.5 55.5H26.5" stroke="#c8ff00" strokeWidth="1.8" />
-
-            {/* Pointing / celebrating arms */}
-            {pose === 'pointing' ? (
-              alignLeft ? (
-                <>
-                  <line x1="18" y1="49" x2="11" y2="56" stroke="#6e6c64" strokeWidth="2" />
-                  <path d="M46 49L58 36M58 36H53M58 36V41" stroke="#c8ff00" strokeWidth="2.5" strokeLinecap="square" />
-                </>
-              ) : (
-                <>
-                  <path d="M18 49L6 36M6 36H11M6 36V41" stroke="#c8ff00" strokeWidth="2.5" strokeLinecap="square" />
-                  <line x1="46" y1="49" x2="53" y2="56" stroke="#6e6c64" strokeWidth="2" />
-                </>
-              )
-            ) : pose === 'celebrating' || isDeepest ? (
-              <>
-                <path d="M18 49L7 36" stroke="#c8ff00" strokeWidth="2.5" strokeLinecap="square" />
-                <path d="M46 49L57 36" stroke="#c8ff00" strokeWidth="2.5" strokeLinecap="square" />
-              </>
-            ) : (
-              <>
-                <line x1="18" y1="49" x2="12" y2="56" stroke="#6e6c64" strokeWidth="2" />
-                <line x1="46" y1="49" x2="52" y2="56" stroke="#6e6c64" strokeWidth="2" />
-              </>
-            )}
-          </svg>
-        </button>
-      </div>
-
-      {/* Crisp, readable speech bubble with connecting pointer */}
-      {bubbleReady && !bubbleClosed && (
-        <div
-          key={key}
-          className={`scratchman-bubble pointer-events-auto relative border px-4 py-3.5 shadow-2xl ${
-            isDeepest
-              ? 'border-[#c8ff00] bg-[#12160a]/95'
-              : 'border-[#3f3f39] bg-[#10100e]/95'
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`absolute bottom-6 h-3 w-3 rotate-45 border ${
-              isDeepest ? 'border-[#c8ff00] bg-[#12160a]' : 'border-[#3f3f39] bg-[#10100e]'
-            } ${
-              alignLeft
-                ? '-left-[7px] border-r-0 border-t-0'
-                : '-right-[7px] border-b-0 border-l-0'
-            }`}
-          />
-
-          <div className="mb-1.5 flex items-center justify-between gap-4">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#c8ff00]">
-              Scratchman{isDeepest ? ' · bottom reached' : ''}
-            </span>
-            <div className="flex items-center gap-1.5 text-[#7c7a72]">
-              <button
-                type="button"
-                onClick={() => {
-                  setLineIdx(0);
-                  setDisplayed('');
-                }}
-                aria-label="Replay line"
-                className="transition-colors hover:text-[#c8ff00]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={toggleMuted}
-                aria-label={muted ? 'Unmute Scratchman' : 'Mute Scratchman'}
-                className="transition-colors hover:text-[#c8ff00]"
-              >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={toggleHidden}
-                aria-label="Hide Scratchman"
-                className="transition-colors hover:text-[#c8ff00]"
-              >
-                <EyeOff className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setBubbleClosed(true)}
-                aria-label="Close bubble"
-                className="transition-colors hover:text-[#f0eee6]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <p className="text-sm leading-relaxed text-[#f0eee6] sm:text-[15px]">
-            {displayed}
-            {isTyping && <span className="ml-0.5 text-[#c8ff00]">▌</span>}
-          </p>
-
-          {hasNext && !isTyping && (
-            <button
-              type="button"
-              onClick={() => setLineIdx((i) => i + 1)}
-              className="mt-2 font-mono text-[11px] uppercase tracking-wider text-[#c8ff00] hover:underline"
-            >
-              Next →
-            </button>
-          )}
-
-          {/* Sparingly shown, non-intrusive GitHub star request inside the same bubble */}
-          {showStarCard && !starDismissed && !isTyping && (
-            <div className="mt-3 space-y-1.5 border-t border-[#2c331a] pt-2.5">
-              <p className="text-xs text-[#c8c5ba]">{starPromptText}</p>
-              <div className="flex items-center gap-3 font-mono text-[11px]">
-                <a
-                  href={GITHUB_REPO_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 bg-[#c8ff00] px-2.5 py-1 font-semibold text-[#0a0a0a] transition-opacity hover:opacity-90"
+          <div className="sm-card">
+            <header className="sm-toolbar">
+              <span className={'sm-name' + (speaking ? ' sm-speaking' : '')}>
+                <span className="sm-signal" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                Scratchman
+              </span>
+              {!muted && (
+                <button
+                  type="button"
+                  aria-label="Scratchman settings"
+                  title="Settings"
+                  aria-expanded={menu}
+                  onClick={() => setMenu(!menu)}
+                  ref={settings}
                 >
-                  <Star className="h-3 w-3 fill-[#0a0a0a]" />
-                  Star on GitHub
-                </a>
+                  <Ellipsis size={18} />
+                </button>
+              )}
+              <button type="button" aria-label="Close bubble" title="Close" onClick={close}>
+                <X size={16} />
+              </button>
+            </header>
+            {menu ? (
+              <div className="sm-menu">
+                {!muted && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplay((v) => v + 1);
+                      setMenu(false);
+                    }}
+                  >
+                    <RotateCcw /> Replay message
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
-                    dismissStarPrompt();
-                    setShowStarCard(false);
+                    dismissed.current = false;
+                    toggleMuted();
+                    setMenu(false);
                   }}
-                  className="text-[#7c7a72] hover:text-[#f0eee6]"
                 >
-                  Dismiss
+                  {muted ? <MessageCircle /> : <MessageCircleOff />}{' '}
+                  {muted ? 'Unmute Scratchman' : 'Mute Scratchman'}
+                </button>
+                <button type="button" onClick={toggleHidden}>
+                  <EyeOff /> Hide Scratchman
                 </button>
               </div>
-            </div>
-          )}
-        </div>
+            ) : (
+              <>
+                <p key={speech + replay} className="sm-speech" aria-live="polite" aria-atomic="true">
+                  {speech}
+                </p>
+                <footer className="sm-actions">
+                  {invite ? (
+                    <>
+                      <a
+                        href={GITHUB_REPO_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => finishInvite(true)}
+                      >
+                        <Star size={14} fill="currentColor" /> Star on GitHub
+                      </a>
+                      <button type="button" onClick={() => finishInvite(false)}>
+                        Not now
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="sm-joke" onClick={nextJoke}>
+                        <Smile size={15} />
+                        {joke === null ? 'Tell me a joke' : 'Another one'}
+                      </button>
+                      {joke !== null ? (
+                        <button type="button" onClick={() => setJoke(null)}>
+                          Back to tip <ArrowRight size={14} />
+                        </button>
+                      ) : (
+                        next && (
+                          <button
+                            type="button"
+                            onClick={() => setLine((i) => (i + 1) % lines.length)}
+                          >
+                            Next tip <ArrowRight size={14} />
+                          </button>
+                        )
+                      )}
+                    </>
+                  )}
+                </footer>
+              </>
+            )}
+          </div>
+        </section>
       )}
-    </div>
+    </motion.div>
   );
-};
+}
